@@ -12,7 +12,7 @@ Open [`index.html`](index.html) in a modern browser. No installation, server, or
 4. Edit cells as needed, then export an individual `.table` file or all three tables.
 5. Save presets in the browser or as `.preset` files.
 
-The Garrett catalog lists manufacturer power and displacement ranges as references. Turbo selection does not predict spool or change generated VE. The compression-ratio adjustment to ignition timing is a conservative empirical estimate, not a substitute for engine-specific calibration.
+The Garrett catalog lists manufacturer power and displacement ranges as references. Turbo selection does not predict spool or change generated VE, this was inserted for future tool upgrades or if any other developer would like to improve it adding the Turbo selection to the calculation. The compression-ratio adjustment to ignition timing is a conservative empirical estimate, not a substitute for engine-specific calibration.
 
 ## Important safety note
 
@@ -32,7 +32,7 @@ Apri [`index.html`](index.html) con un browser moderno. Non servono installazion
 4. Modifica i valori se necessario, poi esporta una tabella `.table` o tutte e tre.
 5. Salva i preset nel browser oppure come file `.preset`.
 
-Il catalogo Garrett mostra intervalli di potenza e cilindrata dichiarati dal produttore come riferimento. La selezione del turbo non prevede lo spool e non modifica la VE generata. La correzione dell'anticipo in funzione del rapporto di compressione è una stima empirica prudenziale, non sostituisce la calibrazione specifica del motore.
+Il catalogo Garrett mostra intervalli di potenza e cilindrata dichiarati dal produttore come riferimento. La selezione del turbo non prevede lo spool e non modifica la VE generata, questo menù è stato inserito in previsione di futuri upgrade miei o di qualunque altro sviluppatore che abbia voglia di implementarlo. La correzione dell'anticipo in funzione del rapporto di compressione è una stima empirica prudenziale, non sostituisce la calibrazione specifica del motore.
 
 ### Avvertenza importante
 
