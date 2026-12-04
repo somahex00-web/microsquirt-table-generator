@@ -16,7 +16,7 @@ The Garrett catalog lists manufacturer power and displacement ranges as referenc
 
 ## Important safety note
 
-These maps are starting points, not validated engine calibrations. Their shape reflects both Alfredo Di Matteo's practical experience and empirical calculations. Always use sound judgment, inspect the axes and every value, and have the tables checked and calibrated for the specific engine and setup before testing them on a real engine. Do not rely on generated values alone to protect an engine from knock, excessive temperature, or damage.
+These maps are starting points, not validated engine calibrations. Their shape reflects both my practical experience and empirical calculations. Always use sound judgment, inspect the axes and every value, and have the tables checked and calibrated for the specific engine and setup before testing them on a real engine. Do not rely on generated values alone to protect an engine from knock, excessive temperature, or damage.
 
 ## MicroSquirt Table Generator
 
@@ -36,4 +36,4 @@ Il catalogo Garrett mostra intervalli di potenza e cilindrata dichiarati dal pro
 
 ### Avvertenza importante
 
-Queste mappe sono punti di partenza, non calibrazioni validate. La loro forma deriva anche dall'esperienza pratica di Alfredo Di Matteo e da calcoli empirici. Usa sempre il buonsenso, controlla assi e singoli valori e fai verificare e calibrare le mappe sul motore e sulla configurazione specifici prima di provarle su un motore reale. Non affidarti ai valori generati per proteggere da detonazione, temperature eccessive o danni.
+Queste mappe sono punti di partenza, non calibrazioni validate. La loro forma deriva anche dalla mia esperienza pratica e da calcoli empirici. Usa sempre il buonsenso, controlla assi e singoli valori e fai verificare e calibrare le mappe sul motore e sulla configurazione specifici prima di provarle su un motore reale. Non affidarti ai valori generati per proteggere da detonazione, temperature eccessive o danni.
