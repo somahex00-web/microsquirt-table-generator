@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MicroSquirt Table Generator</title>
+  <style>
+    :root { color-scheme: dark; --bg:#10151a; --panel:#1a2229; --line:#34424d; --accent:#efb33a; --text:#edf2f5; --muted:#aab6bf; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+    h1 { margin:0; font-size:20px; } h2 { margin:0 0 12px; font-size:16px; }
+    main { display:grid; grid-template-columns:340px minmax(600px,1fr); gap:16px; padding:16px 24px 32px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
+    .sidebar { display:flex; flex-direction:column; gap:16px; }
+    .tabs { display:flex; gap:6px; margin-bottom:12px; }
+    button, input, select { border:1px solid var(--line); border-radius:5px; background:#11171c; color:var(--text); padding:8px 10px; }
+    button { cursor:pointer; } button.primary { background:var(--accent); color:#181100; border-color:var(--accent); font-weight:700; }
+    button:hover { filter:brightness(1.12); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:9px 10px; }
+    label { display:flex; flex-direction:column; gap:4px; color:var(--muted); font-size:12px; }
+    input,select { width:100%; }
+    .wide { grid-column:1/-1; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .actions select { flex:1 1 160px; width:auto; }
+    .table-wrap { overflow:auto; max-height:620px; border:1px solid var(--line); border-radius:6px; }
+    table { border-collapse:separate; border-spacing:0; min-width:850px; }
+    th,td { border-right:1px solid #2b3943; border-bottom:1px solid #2b3943; padding:5px 7px; text-align:center; }
+    th { position:sticky; top:0; z-index:2; background:#26343e; white-space:nowrap; }
+    th.row-head, td.row-head { position:sticky; left:0; z-index:1; background:#26343e; font-weight:700; }
+    td input { width:68px; padding:3px 4px; text-align:right; border:0; background:transparent; }
+    td input:focus { background:#11171c; border:1px solid var(--accent); }
+    .note { color:var(--muted); font-size:12px; }
+    #status { color:#9dc9ef; min-height:18px; }
+    footer { padding:0 24px 18px; text-align:center; }
+    @media (max-width:1050px) { main { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>MicroSquirt / TunerStudio Table Generator</h1>
+  <div class="actions">
+    <span class="note" data-i18n="portable">Portatile - nessuna installazione</span>
+    <button id="languageToggle" type="button" aria-label="Cambia lingua">English</button>
+  </div>
+</header>
+<main>
+  <aside class="sidebar">
+    <section class="panel">
+      <h2 data-i18n="engine">Motore</h2>
+      <div class="grid">
+        <label><span data-i18n="displacement">Cilindrata (cc)</span><input id="displacement" type="number" value="1800" min="300"></label>
+        <label><span data-i18n="cylinders">Cilindri</span><input id="cylinders" type="number" value="4" min="1" max="16"></label>
+        <label><span data-i18n="redline">Limite giri (rpm)</span><input id="redline" type="number" value="7500" min="1000" step="100"></label>
+        <label><span data-i18n="mapLimit">Limite MAP (kPa)</span><input id="mapLimit" type="number" value="250" min="100" max="500"></label>
+        <label><span data-i18n="idleRpm">RPM minimo</span><input id="idleRpm" type="number" value="800" min="300" step="100"></label>
+        <label><span data-i18n="compressionRatio">Rapporto compressione statico</span><input id="compressionRatio" type="number" value="9.0" min="6" max="16" step="0.1"></label>
+        <label><span data-i18n="cam">Camme</span><select id="cam"><option value="regrind" data-i18n="camRegrind">Regrind</option><option value="sport" selected data-i18n="camSport">Sport</option><option value="race" data-i18n="camRace">Race</option></select></label>
+        <label class="wide"><span data-i18n="configuration">Configurazione</span><select id="aspiration"><option value="na" data-i18n="naturallyAspirated">Aspirato</option><option value="boosted" data-i18n="boosted">Sovralimentato</option></select></label>
+      </div>
+      <p class="note" data-i18n="compressionNote">La compressione applica una correzione prudenziale all'anticipo rispetto a 9:1; va verificata in fase di calibrazione.</p>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="stockEngine">Motore originale</h2>
+      <div class="grid">
+        <label><span data-i18n="power">Potenza (CV)</span><input id="origPower" type="number" value="125" min="1"></label>
+        <label><span data-i18n="powerRpm">RPM potenza</span><input id="origPowerRpm" type="number" value="6000" min="300"></label>
+        <label><span data-i18n="torque">Coppia (Nm)</span><input id="origTorque" type="number" value="170" min="1"></label>
+        <label><span data-i18n="torqueRpm">RPM coppia</span><input id="origTorqueRpm" type="number" value="4000" min="300"></label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="induction">Sovralimentazione</h2>
+      <div class="grid">
+        <label class="wide"><span data-i18n="turbo">Turbo</span><select id="turbo">
+          <option value="none" data-i18n="noneCustom">Nessuno / custom</option>
+          <optgroup label="Garrett GBC" data-i18n-label="gbcGroup">
+            <option value="gbc14">GBC14-200</option><option value="gbc17">GBC17-250</option>
+            <option value="gbc20">GBC20-300</option><option value="gbc22">GBC22-350</option>
+            <option value="gbc35">GBC35-700</option><option value="gbc37">GBC37-900</option>
+          </optgroup>
+          <optgroup label="Garrett G-Series" data-i18n-label="gSeriesGroup">
+            <option value="g25-550">G25-550</option><option value="g25-660">G25-660</option>
+            <option value="g30-660">G30-660</option><option value="g30-770">G30-770</option>
+            <option value="g35-900">G35-900</option><option value="g40-1150">G40-1150</option>
+          </optgroup>
+          <optgroup label="Altri / custom" data-i18n-label="otherGroup">
+            <option value="gt2871" selected>GT2871R</option><option value="gt3071">GT3071R</option>
+            <option value="td04">TD04</option><option value="t25">T25</option>
+          </optgroup>
+        </select></label>
+        <p id="turboInfo" class="note wide"></p>
+        <label><span data-i18n="boostLimit">Boost massimo (kPa)</span><input id="boostLimit" type="number" value="150" min="100" max="500"></label>
+        <label><span data-i18n="fuel">Benzina</span><select id="fuel"><option value="ron95" selected data-i18n="fuel95">Super 95 RON</option><option value="ron98" data-i18n="fuel98">Super 98 RON</option><option value="ron91" data-i18n="fuel91">95 E10 / 91 US</option><option value="e85" data-i18n="fuelE85">E85</option></select></label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="axesAndPresets">Assi e preset</h2>
+      <div class="grid">
+        <label><span data-i18n="rpmColumns">Colonne RPM</span><input id="rpmColumns" type="number" value="12" min="6" max="16"></label>
+        <label><span data-i18n="loadRows">Righe LOAD</span><input id="loadRows" type="number" value="12" min="6" max="16"></label>
+        <label class="wide"><span data-i18n="presetName">Nome preset</span><input id="presetName" value="Motore 1"></label>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button class="primary" id="generate" data-i18n="generateMaps">Genera mappe</button>
+        <select id="presetList" aria-label="Preset salvati" data-i18n-aria="savedPresets"><option value="">Preset salvati...</option></select>
+        <button id="savePreset" data-i18n="savePreset">Salva preset</button>
+        <button id="loadPreset" data-i18n="loadSelected">Carica selezionato</button>
+        <button id="importPreset" data-i18n="loadFromFile">Carica da file</button>
+        <button id="deletePreset" data-i18n="deleteSelected">Elimina selezionato</button>
+        <input id="presetFile" type="file" accept=".preset,.json,application/json" hidden>
+      </div>
+      <p class="note" data-i18n="presetSaveNote">Il salvataggio conserva il preset nel browser e scarica anche un file .preset.</p>
+      <div id="status" class="note"></div>
+    </section>
+  </aside>
+
+  <section class="panel">
+    <div class="tabs">
+      <button id="tabAfr" class="primary" data-i18n="tabAfr">Target AFR</button>
+      <button id="tabVe" data-i18n="tabVe">Tabella VE</button>
+      <button id="tabSpark" data-i18n="tabSpark">Tabella anticipo</button>
+    </div>
+    <div class="actions" style="margin-bottom:10px">
+      <button id="downloadTable" data-i18n="downloadTable">Scarica .table</button>
+      <button id="downloadAll" data-i18n="downloadAll">Scarica tutte</button>
+    </div>
+    <div class="table-wrap"><div id="tableHost"></div></div>
+  </section>
+</main>
+<footer class="note">developed by Alfredo Di Matteo</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = { kind:"afr", rpm:[], load:[], afr:null, ve:null, spark:null };
+
+const translations = {
+  it: {
+    portable:"Portatile - nessuna installazione",
+    changeLanguage:"Cambia lingua",
+    engine:"Motore",
+    displacement:"Cilindrata (cc)",
+    cylinders:"Cilindri",
+    redline:"Limite giri (rpm)",
+    mapLimit:"Limite MAP (kPa)",
+    idleRpm:"RPM minimo",
+    compressionRatio:"Rapporto compressione statico",
+    cam:"Camme",
+    camRegrind:"Regrind",
+    camSport:"Sport",
+    camRace:"Race",
+    configuration:"Configurazione",
+    naturallyAspirated:"Aspirato",
+    boosted:"Sovralimentato",
+    compressionNote:"La compressione applica una correzione prudenziale all'anticipo rispetto a 9:1; va verificata in fase di calibrazione.",
+    stockEngine:"Motore originale",
+    power:"Potenza (CV)",
+    powerRpm:"RPM potenza",
+    torque:"Coppia (Nm)",
+    torqueRpm:"RPM coppia",
+    induction:"Sovralimentazione",
+    turbo:"Turbo",
+    noneCustom:"Nessuno / custom",
+    gbcGroup:"Garrett GBC",
+    gSeriesGroup:"Garrett G-Series",
+    otherGroup:"Altri / custom",
+    boostLimit:"Boost massimo (kPa)",
+    fuel:"Benzina",
+    fuel95:"Super 95 RON",
+    fuel98:"Super 98 RON",
+    fuel91:"95 E10 / 91 US",
+    fuelE85:"E85",
+    axesAndPresets:"Assi e preset",
+    rpmColumns:"Colonne RPM",
+    loadRows:"Righe LOAD",
+    presetName:"Nome preset",
+    generateMaps:"Genera mappe",
+    savedPresets:"Preset salvati",
+    savePreset:"Salva preset",
+    loadSelected:"Carica selezionato",
+    loadFromFile:"Carica da file",
+    deleteSelected:"Elimina selezionato",
+    presetSaveNote:"Il salvataggio conserva il preset nel browser e scarica anche un file .preset.",
+    tabAfr:"Target AFR",
+    tabVe:"Tabella VE",
+    tabSpark:"Tabella anticipo",
+    downloadTable:"Scarica .table",
+    downloadAll:"Scarica tutte",
+    matrixAfr:"AFR / kPa",
+    matrixVe:"VE % / kPa",
+    matrixSpark:"Gradi / kPa",
+    statusGenerated:"Mappe generate: {rpmStart}–{rpmEnd} rpm; {loadStart}–{loadEnd} kPa ({naRows} aspirate + {boostRows} boost)",
+    turboCustomInfo:"La selezione identifica il turbo, ma non stima spool o modifica la VE: servono mappa compressore e dati del motore.",
+    turboInfo:"Dati Garrett dichiarati: {hpMin}–{hpMax} hp al volano; cilindrata indicativa {dispMin}–{dispMax} L. Il catalogo non predice lo spool e la scelta non altera la VE generata.",
+    presetPlaceholder:"Preset salvati...",
+    damagedPreset:"Preset danneggiato \"{name}\": {error}",
+    enterPresetName:"Inserisci un nome preset.",
+    presetSaved:"Preset \"{name}\" salvato nel browser e scaricato.",
+    presetSaveError:"Errore nel salvataggio del preset: {error}",
+    selectPreset:"Seleziona un preset dall'elenco.",
+    presetNotFound:"Preset non trovato nel browser.",
+    presetLoaded:"Preset \"{name}\" caricato.",
+    presetLoadError:"Errore nel caricamento del preset: {error}",
+    presetDeleted:"Preset \"{name}\" eliminato dal browser.",
+    presetSelectionError:"Errore nel leggere il preset selezionato: {error}",
+    invalidPreset:"Il file non contiene un preset valido.",
+    presetImported:"Preset \"{name}\" importato.",
+    presetImportError:"Errore nell'importazione: {error}",
+    presetReadError:"Errore nella lettura del file preset.",
+    languageSaveError:"Impossibile salvare la preferenza lingua: {error}"
+  },
+  en: {
+    portable:"Portable - no installation required",
+    changeLanguage:"Change language",
+    engine:"Engine",
+    displacement:"Displacement (cc)",
+    cylinders:"Cylinders",
+    redline:"Rev limit (rpm)",
+    mapLimit:"MAP limit (kPa)",
+    idleRpm:"Minimum RPM",
+    compressionRatio:"Static compression ratio",
+    cam:"Camshaft",
+    camRegrind:"Regrind",
+    camSport:"Sport",
+    camRace:"Race",
+    configuration:"Configuration",
+    naturallyAspirated:"Naturally aspirated",
+    boosted:"Boosted",
+    compressionNote:"Compression applies a conservative timing correction from a 9:1 baseline; verify during calibration.",
+    stockEngine:"Stock engine",
+    power:"Power (PS)",
+    powerRpm:"Power RPM",
+    torque:"Torque (Nm)",
+    torqueRpm:"Torque RPM",
+    induction:"Forced induction",
+    turbo:"Turbocharger",
+    noneCustom:"None / custom",
+    gbcGroup:"Garrett GBC",
+    gSeriesGroup:"Garrett G-Series",
+    otherGroup:"Other / custom",
+    boostLimit:"Maximum boost (kPa)",
+    fuel:"Fuel",
+    fuel95:"Premium 95 RON",
+    fuel98:"Premium 98 RON",
+    fuel91:"95 E10 / 91 US",
+    fuelE85:"E85",
+    axesAndPresets:"Axes and presets",
+    rpmColumns:"RPM columns",
+    loadRows:"Load rows",
+    presetName:"Preset name",
+    generateMaps:"Generate maps",
+    savedPresets:"Saved presets",
+    savePreset:"Save preset",
+    loadSelected:"Load selected",
+    loadFromFile:"Load from file",
+    deleteSelected:"Delete selected",
+    presetSaveNote:"Saving keeps the preset in this browser and also downloads a .preset file.",
+    tabAfr:"AFR target",
+    tabVe:"VE table",
+    tabSpark:"Ignition table",
+    downloadTable:"Download .table",
+    downloadAll:"Download all",
+    matrixAfr:"AFR / kPa",
+    matrixVe:"VE % / kPa",
+    matrixSpark:"Timing ° / kPa",
+    statusGenerated:"Maps generated: {rpmStart}–{rpmEnd} rpm; {loadStart}–{loadEnd} kPa ({naRows} naturally aspirated + {boostRows} boosted)",
+    turboCustomInfo:"Turbo selection is for reference only; spool and VE require a compressor map and engine data.",
+    turboInfo:"Garrett rating: {hpMin}–{hpMax} hp at the flywheel; indicative displacement {dispMin}–{dispMax} L. Catalog figures do not predict spool, and the selection does not change generated VE.",
+    presetPlaceholder:"Saved presets...",
+    damagedPreset:"Damaged preset \"{name}\": {error}",
+    enterPresetName:"Enter a preset name.",
+    presetSaved:"Preset \"{name}\" saved in this browser and downloaded.",
+    presetSaveError:"Could not save preset: {error}",
+    selectPreset:"Select a preset from the list.",
+    presetNotFound:"Preset not found in this browser.",
+    presetLoaded:"Preset \"{name}\" loaded.",
+    presetLoadError:"Could not load preset: {error}",
+    presetDeleted:"Preset \"{name}\" deleted from this browser.",
+    presetSelectionError:"Could not read the selected preset: {error}",
+    invalidPreset:"The file does not contain a valid preset.",
+    presetImported:"Preset \"{name}\" imported.",
+    presetImportError:"Could not import preset: {error}",
+    presetReadError:"Could not read the preset file.",
+    languageSaveError:"Could not save the language preference: {error}"
+  }
+};
+
+let language = localStorage.getItem("msq-language");
+if(!translations[language]) language="it";
+let lastStatus=null;
+
+function translate(key,values={}) {
+  return translations[language][key].replace(/\{(\w+)\}/g,(match,name)=>String(values[name] ?? match));
+}
+
+function setStatus(key,values={}) {
+  lastStatus={key,values};
+  $("status").textContent=translate(key,values);
+}
+
+function applyLanguage() {
+  document.documentElement.lang=language;
+  document.querySelectorAll("[data-i18n]").forEach(element=>{
+    element.textContent=translate(element.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-label]").forEach(element=>{
+    element.label=translate(element.dataset.i18nLabel);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach(element=>{
+    element.setAttribute("aria-label",translate(element.dataset.i18nAria));
+  });
+  $("languageToggle").textContent=language==="it"?"English":"Italiano";
+  $("languageToggle").setAttribute("aria-label",translate("changeLanguage"));
+  refreshPresetList();
+  updateTurboInfo();
+  render();
+  if(lastStatus) $("status").textContent=translate(lastStatus.key,lastStatus.values);
+}
+
+const turboCatalog = {
+  gbc14:{hp:[140,200],displacement:[0.4,1.0]},
+  gbc17:{hp:[150,250],displacement:[0.6,1.5]},
+  gbc20:{hp:[170,300],displacement:[0.8,2.0]},
+  gbc22:{hp:[200,350],displacement:[1.0,2.5]},
+  gbc35:{hp:[400,700],displacement:[2.0,5.0]},
+  gbc37:{hp:[450,900],displacement:[2.0,5.5]},
+  "g25-550":{hp:[300,550],displacement:[1.4,3.0]},
+  "g25-660":{hp:[350,660],displacement:[1.4,3.0]},
+  "g30-660":{hp:[350,660],displacement:[2.0,3.5]},
+  "g30-770":{hp:[475,770],displacement:[2.0,3.5]},
+  "g35-900":{hp:[550,900],displacement:[2.0,5.5]},
+  "g40-1150":{hp:[500,1150],displacement:[2.0,6.0]}
+};
+
+const ignitionReferenceRpm=[700,1140,1533,1900,2266,2700,3100,3480,3920,4360,4800,5233,5600,6020,6300,7000];
+const ignitionReferenceLoad=[30,45,53,68,78,86,97,116,137,157,178,198,219,240];
+const ignitionReference=[
+  [14,14,16,19.4,24.6,27.4,29.4,30.7,31.4,31.9,32.1,32.1,32.6,32.7,32.7,32.7],
+  [14,14,16,19.1,23.3,26.3,28.3,29.5,30.3,30.5,30.6,30.7,30.7,30.8,30.9,30.9],
+  [8,10,16,18.8,21.9,24.3,25.7,26.5,27.3,27.9,28.6,29.2,29.2,29.7,30.1,30.1],
+  [4,10,15.2,18.7,21.1,23.4,24.8,25.5,26.2,27,27.7,28.4,28.4,28.9,29.4,29.4],
+  [2,9,13.8,18.1,20.8,22.8,23.9,24.5,25.2,25.9,26.7,27.4,27.6,28.2,28.7,28.7],
+  [0,8,11.3,16.8,20.5,22.2,22.9,23.1,23.9,24.5,25.2,25.9,26.7,27.4,27.9,27.9],
+  [0,6,9.2,15.5,19.8,21.5,22.5,23.1,23.9,24.1,24.5,25.3,26,26.7,27.2,27.2],
+  [0,4,8.5,14.5,16.4,17.7,18.5,19.3,20,20.5,21,21.7,22.1,22.7,23.1,23.7],
+  [0,3.5,7.9,13.3,14.2,15.2,16.1,16.8,17.5,18.3,19,19.7,19.7,20.2,20.7,21.4],
+  [0,3,6.7,11.6,12.7,14.2,15.3,16,16.7,17.4,18.1,18.8,18.8,19.4,19.8,19.9],
+  [0,2.2,5.2,9.3,10,11.1,11.9,12.5,12.6,13.3,13.7,13.9,14.5,15.2,15.7,16.5],
+  [0,1.5,3.8,7,7.4,7.9,8.3,8.6,8.6,8.9,9.3,9.7,10.4,11.1,11.6,12.1],
+  [0,0.8,2.8,5.6,5.2,5.4,5.4,5.4,5.4,5.4,5.7,6.4,7.2,7.9,8.4,8.4],
+  [0,0,2.8,6,4.6,4.6,4.6,4.6,4.6,4.6,4.9,5.7,6.4,7.1,7.6,7.6]
+];
+const veBoostReference=[
+  [100,1,1,1],[110,1.07,1.03,1.18],[128,1.09,1.04,1.19],[140,1.12,1.07,1.23],
+  [160,1.14,1.08,1.27],[180,1.16,1.11,1.3],[200,1.19,1.13,1.33],
+  [220,1.21,1.16,1.35],[240,1.23,1.17,1.37],[250,1.24,1.18,1.38]
+];
+
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const round=(v,n=1)=>Number(v.toFixed(n));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+function axisBracket(axis,value) {
+  const v=clamp(value,axis[0],axis[axis.length-1]);
+  let lower=0;
+  while(lower<axis.length-2 && v>axis[lower+1]) lower++;
+  return {lower,upper:lower+1,fraction:(v-axis[lower])/(axis[lower+1]-axis[lower])};
+}
+
+function sampleVeBoostGains(load) {
+  const position=axisBracket(veBoostReference.map(point=>point[0]),load);
+  const lower=veBoostReference[position.lower], upper=veBoostReference[position.upper];
+  return [
+    lerp(lower[1],upper[1],position.fraction),
+    lerp(lower[2],upper[2],position.fraction),
+    lerp(lower[3],upper[3],position.fraction)
+  ];
+}
+
+function linearAxis(min,max,count) {
+  const a=[];
+  for(let i=0;i<count;i++) a.push(round(min+(max-min)*i/(count-1),1));
+  return a;
+}
+
+function rpmAxis() {
+  const count=+$("rpmColumns").value, idle=+$("idleRpm").value, redline=+$("redline").value;
+  const rpm=[idle];
+  for(let i=1;i<count;i++) rpm.push(Math.round((idle+(redline-idle)*i/(count-1))/10)*10);
+  rpm[0]=Math.round(idle/10)*10;
+  rpm[count-1]=redline;
+  return rpm;
+}
+
+function loadAxis() {
+  const count=+$("loadRows").value, boosted=$("aspiration").value==="boosted";
+  const mapLimit=+$("mapLimit").value;
+  if(!boosted || mapLimit<=100) return linearAxis(30,100,count).map(v=>round(v,1));
+  const first=Math.min(6,count);
+  const a=[];
+  for(let i=0;i<first;i++) a.push(round(30+(100-30)*i/(first-1),1));
+  for(let i=first;i<count;i++) a.push(round(100+(mapLimit-100)*(i-first+1)/(count-first),1));
+  return a;
+}
+
+function generateBaseVe(rpm) {
+  const cc=+$("displacement").value, torque=+$("origTorque").value;
+  const redline=+$("redline").value;
+  const idleRpm=Math.min(+$("idleRpm").value,redline-1);
+  const torqueRpm=clamp(+$("origTorqueRpm").value,idleRpm,redline-1);
+  const powerRpm=clamp(+$("origPowerRpm").value,torqueRpm,redline);
+  const power=+$("origPower").value;
+  const torqueDensity=torque/(cc/1000);
+  const camBase={regrind:-5,sport:0,race:5}[$("cam").value];
+  const peakVe=clamp(torqueDensity*1.05+camBase,65,115);
+  const powerTorque=power*0.73549875*9549.3/Math.max(powerRpm,1);
+  const powerPeakFactor=powerRpm>torqueRpm
+    ? clamp(1.05+0.03*(powerTorque/Math.max(torque,1)-0.85),1.01,1.1)
+    : 0.96;
+  return rpm.map(r=>{
+    let factor;
+    if(r<=torqueRpm){
+      const progress=clamp((r-idleRpm)/(torqueRpm-idleRpm||1),0,1);
+      factor=lerp(0.6,0.96,Math.pow(progress,0.6));
+    }else if(powerRpm>torqueRpm && r<=powerRpm){
+      const progress=clamp((r-torqueRpm)/(powerRpm-torqueRpm),0,1);
+      factor=lerp(0.96,powerPeakFactor,Math.pow(progress,0.7));
+    }else{
+      const startRpm=Math.max(torqueRpm,powerRpm);
+      const progress=clamp((r-startRpm)/(redline-startRpm||1),0,1);
+      const smooth=progress*progress*(3-2*progress);
+      factor=lerp(powerPeakFactor,0.82,smooth);
+    }
+    return clamp(peakVe*factor,32,125);
+  });
+}
+
+function generateAfr(rpm,loads) {
+  return loads.map(load=>{
+    const y=[];
+    for(let i=0;i<rpm.length;i++){
+      let afr;
+      if(load<=70) afr=14.7-(Math.max(load,30)-30)*(0.2/40);
+      else if(load<=100) afr=14.5-(load-70)*(2/30);
+      else if(load<=150) afr=12.5-(load-100)*0.014;
+      else afr=12.0-(load-150)*0.007;
+      afr=clamp(afr,11.5,15.1);
+      y.push(round(afr,1));
+    }
+    return y;
+  });
+}
+
+function generateVe(rpm,loads) {
+  const base=generateBaseVe(rpm);
+  const boosted=$("aspiration").value==="boosted";
+  const redline=+$("redline").value;
+  const powerRpm=clamp(+$("origPowerRpm").value,+$("origTorqueRpm").value,redline);
+  const torqueRpm=+$("origTorqueRpm").value;
+  return loads.map(load=>{
+    return rpm.map((r,i)=>{
+      const atmosphericVe=base[i]*clamp(0.55+load*0.0045,0.7,1);
+      const [torqueGain,powerGain,highRpmGain]=sampleVeBoostGains(load);
+      let boostGain=torqueGain;
+      if(r>torqueRpm && r<=powerRpm && powerRpm>torqueRpm){
+        boostGain=lerp(torqueGain,powerGain,(r-torqueRpm)/(powerRpm-torqueRpm));
+      }else if(r>powerRpm){
+        boostGain=lerp(powerGain,highRpmGain,(r-powerRpm)/(redline-powerRpm||1));
+      }
+      const boostedVe=base[i]*boostGain;
+      let ve=boosted && load>100 ? boostedVe : atmosphericVe;
+      if(load<70) ve-=Math.max(0,(70-load)*0.12);
+      return round(clamp(ve,30,130),1);
+    });
+  });
+}
+
+function generateSpark(rpm,loads) {
+  const torqueRpm=+$("origTorqueRpm").value;
+  const idleRpm=+$("idleRpm").value;
+  const redline=+$("redline").value;
+  const compressionCorrection=clamp((9-+$("compressionRatio").value)*0.7,-1.5,2);
+  const fuelBonuses={ron91:-1,ron95:0,ron98:1,e85:0};
+  const fuelBonus=fuelBonuses[$("fuel").value];
+  return loads.map(load=>{
+    return rpm.map(r=>{
+      const refRpm=r<=torqueRpm
+        ? lerp(ignitionReferenceRpm[0],3920,clamp((r-idleRpm)/(torqueRpm-idleRpm||1),0,1))
+        : lerp(3920,ignitionReferenceRpm[ignitionReferenceRpm.length-1],clamp((r-torqueRpm)/(redline-torqueRpm||1),0,1));
+      const loadPosition=axisBracket(ignitionReferenceLoad,load);
+      const rpmPosition=axisBracket(ignitionReferenceRpm,refRpm);
+      const lowerRow=ignitionReference[loadPosition.lower];
+      const upperRow=ignitionReference[loadPosition.upper];
+      const lowerTiming=lerp(lowerRow[rpmPosition.lower],lowerRow[rpmPosition.upper],rpmPosition.fraction);
+      const upperTiming=lerp(upperRow[rpmPosition.lower],upperRow[rpmPosition.upper],rpmPosition.fraction);
+      const loadFactor=clamp(load/100,0.5,1.2);
+      const compressionOffset=compressionCorrection*loadFactor;
+      return round(clamp(lerp(lowerTiming,upperTiming,loadPosition.fraction)+fuelBonus+compressionOffset,0,40),1);
+    });
+  });
+}
+
+function matrixHtml(title,values,format=null) {
+  if(!values) return "";
+  let html=`<table><thead><tr><th>${title} \\ RPM</th>`;
+  state.rpm.forEach(v=>html+=`<th>${v}</th>`);
+  html+="</tr></thead><tbody>";
+  for(let r=state.load.length-1;r>=0;r--){
+    const load=state.load[r];
+    html+=`<tr><td class="row-head">${load}</td>`;
+    values[r].forEach((v,c)=>{
+      html+=`<td><input type="number" step="0.1" value="${format?format(v):v}" data-r="${r}" data-c="${c}"></td>`;
+    });
+    html+="</tr>";
+  }
+  html+="</tbody></table>";
+  return html;
+}
+
+function render() {
+  let html="";
+  if(state.kind==="afr") html=matrixHtml(translate("matrixAfr"),state.afr);
+  if(state.kind==="ve") html=matrixHtml(translate("matrixVe"),state.ve);
+  if(state.kind==="spark") html=matrixHtml(translate("matrixSpark"),state.spark);
+  $("tableHost").innerHTML=html;
+  document.querySelectorAll("#tableHost input").forEach(inp=>inp.addEventListener("change",e=>{
+    const r=+e.target.dataset.r,c=+e.target.dataset.c,v=+e.target.value;
+    state[state.kind][r][c]=round(v,1);
+  }));
+}
+
+function generate() {
+  state.rpm=rpmAxis();
+  state.load=loadAxis();
+  state.afr=generateAfr(state.rpm,state.load);
+  state.ve=generateVe(state.rpm,state.load);
+  state.spark=generateSpark(state.rpm,state.load);
+  render();
+  const boostRows=state.load.filter(load=>load>100).length;
+  setStatus("statusGenerated",{
+    rpmStart:state.rpm[0],
+    rpmEnd:state.rpm[state.rpm.length-1],
+    loadStart:state.load[0],
+    loadEnd:state.load[state.load.length-1],
+    naRows:state.load.length-boostRows,
+    boostRows
+  });
+}
+
+function tableXml(name,axisName,values) {
+  const now=new Date();
+  const date=now.toString().replace(/\s*\(.*/, "");
+  const z=values.map(row=>row.map(v=>String(v)).join(" ")).join("\n         ");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n`
+    +`<tableData xmlns="http://www.EFIAnalytics.com/:table">\n`
+    +`<bibliography author="MicroSquirt Table Generator" company="" writeDate="${date}"/>\n`
+    +`<versionInfo fileFormat="1.0"/>\n`
+    +`<table cols="${state.rpm.length}" rows="${state.load.length}">\n`
+    +`<xAxis cols="${state.rpm.length}" name="rpm">\n         ${state.rpm.join(" \n         ")} \n      </xAxis>\n`
+    +`<yAxis name="${axisName}" rows="${state.load.length}">\n         ${state.load.join(" \n         ")} \n      </yAxis>\n`
+    +`<zValues cols="${state.rpm.length}" rows="${state.load.length}">\n         ${z} \n      </zValues>\n`
+    +`</table>\n</tableData>\n`;
+}
+
+function download(name,text) {
+  const blob=new Blob([text],{type:"text/xml;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+function downloadCurrent() {
+  const config={afr:["afrTable1Tbl","afrload1","afr"],ve:["veTable1Tbl","fuelload","ve"],spark:["ignitionTbl1","ignload","spark"]};
+  const c=config[state.kind];
+  download(`${c[0]}_${new Date().toISOString().slice(0,10)}.table`,tableXml(c[0],c[1],state[c[2]]));
+}
+
+function downloadAll() {
+  download("afrTable1Tbl.table",tableXml("afrTable1Tbl","afrload1",state.afr));
+  setTimeout(()=>download("veTable1Tbl.table",tableXml("veTable1Tbl","fuelload",state.ve)),150);
+  setTimeout(()=>download("ignitionTbl1.table",tableXml("ignitionTbl1","ignload",state.spark)),300);
+}
+
+function collectConfig() {
+  const ids=["displacement","cylinders","redline","mapLimit","idleRpm","compressionRatio","cam","aspiration","origPower","origPowerRpm","origTorque","origTorqueRpm","turbo","boostLimit","fuel","rpmColumns","loadRows","presetName"];
+  const config={};
+  ids.forEach(id=>config[id]=$(id).value);
+  return {config, state};
+}
+
+function applyConfig(config) {
+  Object.entries(config).forEach(([id,v])=>{ if($(id)) $(id).value=v; });
+  updateTurboInfo();
+}
+
+function updateTurboInfo() {
+  const spec=turboCatalog[$("turbo").value];
+  if(!spec) {
+    $("turboInfo").textContent=translate("turboCustomInfo");
+    return;
+  }
+  $("turboInfo").textContent=translate("turboInfo",{
+    hpMin:spec.hp[0],
+    hpMax:spec.hp[1],
+    dispMin:spec.displacement[0],
+    dispMax:spec.displacement[1]
+  });
+}
+
+function presetKey(name){return "msq-preset-"+name.trim().toLowerCase();}
+
+function refreshPresetList(selectedKey="") {
+  const list=$("presetList");
+  list.innerHTML="";
+  const placeholder=document.createElement("option");
+  placeholder.value="";
+  placeholder.textContent=translate("presetPlaceholder");
+  list.appendChild(placeholder);
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(!key || !key.startsWith("msq-preset-")) continue;
+    const raw=localStorage.getItem(key);
+    let name=key.slice("msq-preset-".length);
+    try {
+      const saved=JSON.parse(raw);
+      name=saved.config.presetName || name;
+    } catch(error) {
+      setStatus("damagedPreset",{name,error:error.message});
+    }
+    const option=document.createElement("option");
+    option.value=key;
+    option.textContent=name;
+    list.appendChild(option);
+  }
+  if(selectedKey) list.value=selectedKey;
+}
+
+function activatePreset(data) {
+  if(!data || !data.config || !data.state || !Array.isArray(data.state.rpm) || !Array.isArray(data.state.load)
+    || !["afr","ve","spark"].includes(data.state.kind)
+    || !["afr","ve","spark"].every(kind=>Array.isArray(data.state[kind])
+      && data.state[kind].length===data.state.load.length
+      && data.state[kind].every(row=>Array.isArray(row)
+        && row.length===data.state.rpm.length
+        && row.every(value=>Number.isFinite(value))))) {
+    throw new Error(translate("invalidPreset"));
+  }
+  applyConfig(data.config);
+  state=data.state;
+  render();
+}
+
+function safeFileName(name) {
+  return name.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,"_") || "preset";
+}
+
+$("generate").onclick=generate;
+$("languageToggle").onclick=()=>{
+  language=language==="it"?"en":"it";
+  applyLanguage();
+  try {
+    localStorage.setItem("msq-language",language);
+  } catch(error) {
+    setStatus("languageSaveError",{error:error.message});
+  }
+};
+$("turbo").onchange=updateTurboInfo;
+$("downloadTable").onclick=downloadCurrent;
+$("downloadAll").onclick=downloadAll;
+$("tabAfr").onclick=()=>{state.kind="afr";["tabAfr","tabVe","tabSpark"].forEach(id=>$(id).className="");$("tabAfr").className="primary";render();};
+$("tabVe").onclick=()=>{state.kind="ve";["tabAfr","tabVe","tabSpark"].forEach(id=>$(id).className="");$("tabVe").className="primary";render();};
+$("tabSpark").onclick=()=>{state.kind="spark";["tabAfr","tabVe","tabSpark"].forEach(id=>$(id).className="");$("tabSpark").className="primary";render();};
+$("savePreset").onclick=()=>{
+  const name=$("presetName").value.trim();
+  if(!name){setStatus("enterPresetName");return;}
+  try {
+    const data=collectConfig();
+    const json=JSON.stringify(data,null,2);
+    localStorage.setItem(presetKey(name),json);
+    refreshPresetList(presetKey(name));
+    download(`${safeFileName(name)}.preset`,json);
+    setStatus("presetSaved",{name});
+  } catch(error) {
+    setStatus("presetSaveError",{error:error.message});
+  }
+};
+$("loadPreset").onclick=()=>{
+  const key=$("presetList").value;
+  if(!key){setStatus("selectPreset");return;}
+  try {
+    const raw=localStorage.getItem(key);
+    if(!raw) throw new Error(translate("presetNotFound"));
+    activatePreset(JSON.parse(raw));
+    setStatus("presetLoaded",{name:$("presetName").value});
+  } catch(error) {
+    setStatus("presetLoadError",{error:error.message});
+  }
+};
+$("deletePreset").onclick=()=>{
+  const key=$("presetList").value;
+  if(!key){setStatus("selectPreset");return;}
+  const name=$("presetList").selectedOptions[0].textContent;
+  localStorage.removeItem(key);
+  refreshPresetList();
+  setStatus("presetDeleted",{name});
+};
+
+$("presetList").onchange=()=>{
+  const key=$("presetList").value;
+  if(!key) return;
+  try {
+    const data=JSON.parse(localStorage.getItem(key));
+    if(data && data.config && data.config.presetName) $("presetName").value=data.config.presetName;
+  } catch(error) {
+    setStatus("presetSelectionError",{error:error.message});
+  }
+};
+$("importPreset").onclick=()=>$("presetFile").click();
+$("presetFile").onchange=event=>{
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try {
+      const data=JSON.parse(reader.result);
+      activatePreset(data);
+      const name=$("presetName").value.trim();
+      if(name) {
+        localStorage.setItem(presetKey(name),JSON.stringify(data));
+        refreshPresetList(presetKey(name));
+      }
+      setStatus("presetImported",{name:name || file.name});
+    } catch(error) {
+      setStatus("presetImportError",{error:error.message});
+    }
+    event.target.value="";
+  };
+  reader.onerror=()=>{setStatus("presetReadError");};
+  reader.readAsText(file);
+};
+
+applyLanguage();
+updateTurboInfo();
+generate();
+</script>
+</body>
+</html>
